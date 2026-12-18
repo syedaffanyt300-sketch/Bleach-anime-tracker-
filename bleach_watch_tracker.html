@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b12">
+<title>BLEACH — Watch Tracker</title>
+<style>
+  :root { color-scheme: dark; --bg:#090b12; --panel:#121725; --muted:#9aa4b8; --line:#263044; --accent:#b7d5ff; --done:#65d6a3; }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% -10%,#263653 0%,var(--bg) 55%); color:#f4f6fb; font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { width:min(760px,100%); margin:auto; padding:34px 18px 56px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .eyebrow { color:var(--accent); letter-spacing:.22em; font-size:.72rem; font-weight:800; }
+  h1 { margin:8px 0 2px; font-size:clamp(2rem,8vw,3.4rem); letter-spacing:.08em; line-height:1.05; }
+  .sub { color:var(--muted); margin:8px 0 24px; }
+  .pill { border:1px solid #43516b; border-radius:999px; padding:6px 10px; color:var(--accent); font-size:.75rem; white-space:nowrap; }
+  .panel { background:linear-gradient(145deg,rgba(24,33,51,.96),rgba(15,20,32,.96)); border:1px solid var(--line); border-radius:20px; padding:20px; box-shadow:0 18px 50px #0005; }
+  .progress-head { display:flex; align-items:end; justify-content:space-between; gap:12px; }
+  .percent { font-size:2.4rem; font-weight:800; color:var(--done); line-height:1; }
+  .count { color:var(--muted); font-size:.9rem; }
+  .bar { height:9px; background:#273147; border-radius:20px; overflow:hidden; margin-top:16px; }
+  .fill { height:100%; width:0; background:linear-gradient(90deg,#65d6a3,#b7d5ff); border-radius:20px; transition:width .25s; }
+  .section { margin-top:24px; }
+  .section h2 { font-size:1.05rem; margin:0 0 12px; }
+  .item { display:flex; align-items:center; gap:13px; padding:14px 12px; border-top:1px solid var(--line); cursor:pointer; }
+  .item:first-of-type { border-top:0; }
+  input { width:19px; height:19px; accent-color:var(--done); flex:0 0 auto; }
+  .item-title { font-weight:650; }
+  .item small { display:block; color:var(--muted); margin-top:2px; }
+  .item.checked .item-title { color:var(--done); text-decoration:line-through; text-decoration-thickness:1.5px; }
+  .num { color:var(--muted); font-size:.78rem; min-width:22px; }
+  .note { color:var(--muted); font-size:.86rem; margin:18px 2px 0; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+  button { border:1px solid #46536b; background:#1b263a; color:#f4f6fb; border-radius:12px; padding:10px 14px; font-weight:650; cursor:pointer; }
+  button:hover { background:#263650; }
+  .footer { text-align:center; color:#758198; font-size:.78rem; margin-top:26px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="eyebrow">SOUL SOCIETY ARCHIVE</div><div class="pill">AFTER EPISODE 366</div></div>
+  <h1>BLEACH</h1>
+  <p class="sub">Movies & OVAs — watch in this order, then begin TYBW.</p>
+
+  <section class="panel" aria-label="Watch progress">
+    <div class="progress-head">
+      <div><div class="percent" id="percent">0%</div><div class="count" id="count">0 of 8 completed</div></div>
+      <div class="pill" id="status">IN PROGRESS</div>
+    </div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+  </section>
+
+  <section class="section panel">
+    <h2>🎬 Movies & 📀 OVAs / Specials</h2>
+    <div id="list"></div>
+    <p class="note">Memories in the Rain is an optional alternate retelling of material already covered in the TV anime. You can skip it if you have watched the original episodes.</p>
+    <div class="actions">
+      <button id="reset" type="button">Reset progress</button>
+      <button id="checkall" type="button">Mark all complete</button>
+    </div>
+  </section>
+
+  <p class="footer">After this list: BLEACH — Thousand-Year Blood War · Start from Part 1, Episode 1.</p>
+</main>
+<script>
+const entries = [
+  { title:"Memories in the Rain", type:"Optional OVA", note:"Alternate retelling — already covered in the TV anime." },
+  { title:"Memories of Nobody", type:"Movie 1", note:"First Bleach theatrical movie." },
+  { title:"The Sealed Sword Frenzy", type:"OVA", note:"Standalone special story." },
+  { title:"The DiamondDust Rebellion", type:"Movie 2", note:"A movie focused on Toshiro Hitsugaya." },
+  { title:"13 Court Guard Squads Omake", type:"Short special", note:"Short comedy extra." },
+  { title:"Fade to Black", type:"Movie 3", note:"Third Bleach theatrical movie." },
+  { title:"Colorful! Gotei 13 Food Stall Devotion", type:"Short special", note:"Comedy extra." },
+  { title:"Hell Verse", type:"Movie 4", note:"Fourth Bleach theatrical movie." }
+];
+const KEY = "bleach-watch-tracker-v1";
+let completed = [];
+try { completed = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { completed = []; }
+const list = document.getElementById("list");
+function save() { try { localStorage.setItem(KEY, JSON.stringify(completed)); } catch {} }
+function render() {
+  list.innerHTML = "";
+  entries.forEach((entry, index) => {
+    const label = document.createElement("label");
+    label.className = "item" + (completed.includes(index) ? " checked" : "");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = completed.includes(index);
+    checkbox.addEventListener("change", () => {
+      completed = checkbox.checked ? [...completed, index] : completed.filter(x => x !== index);
+      save(); render();
+    });
+    const num = document.createElement("span"); num.className = "num"; num.textContent = String(index + 1).padStart(2,"0");
+    const content = document.createElement("span");
+    const title = document.createElement("span"); title.className = "item-title"; title.textContent = entry.title;
+    const meta = document.createElement("small"); meta.textContent = entry.type + " · " + entry.note;
+    content.append(title, meta); label.append(checkbox, num, content); list.append(label);
+  });
+  const n = completed.length, pct = Math.round(n / entries.length * 100);
+  document.getElementById("percent").textContent = pct + "%";
+  document.getElementById("count").textContent = n + " of " + entries.length + " completed";
+  document.getElementById("fill").style.width = pct + "%";
+  document.getElementById("status").textContent = n === entries.length ? "COMPLETE" : "IN PROGRESS";
+}
+document.getElementById("reset").addEventListener("click", () => { completed = []; save(); render(); });
+document.getElementById("checkall").addEventListener("click", () => { completed = entries.map((_,i)=>i); save(); render(); });
+render();
+</script>
+</body>
+</html>
